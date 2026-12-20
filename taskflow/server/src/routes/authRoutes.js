@@ -1,2 +1,2 @@
-import {Router} from 'express';import {register,login,logout,me} from '../controllers/authController.js';import {protect} from '../middleware/auth.js';
-const r=Router();r.post('/register',register);r.post('/login',login);r.post('/logout',logout);r.get('/me',protect,me);export default r;
+import {Router} from 'express';import {register,login,logout,me} from '../controllers/authController.js';import {protect} from '../middleware/auth.js';import {issueCsrfToken} from '../middleware/csrf.js';import {loginIpRateLimit,loginAccountRateLimit,registerRateLimit} from '../middleware/authRateLimit.js';
+const r=Router();r.get('/csrf',issueCsrfToken);r.post('/register',registerRateLimit,register);r.post('/login',loginIpRateLimit,loginAccountRateLimit,login);r.post('/logout',logout);r.get('/me',protect,me);export default r;
