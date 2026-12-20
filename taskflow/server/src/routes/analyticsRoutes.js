@@ -1,0 +1,1 @@
+import {Router} from 'express';import {overview,productivity} from '../controllers/analyticsController.js';const r=Router();r.get('/overview',overview);r.get('/productivity',productivity);export default r;

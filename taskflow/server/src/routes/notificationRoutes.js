@@ -1,0 +1,1 @@
+import {Router} from 'express';import {listNotifications,markRead} from '../controllers/notificationController.js';const r=Router();r.get('/',listNotifications);r.patch('/:id/read',markRead);export default r;
