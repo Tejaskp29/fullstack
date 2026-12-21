@@ -1,51 +1,64 @@
-# TaskFlow
+# TaskFlow — MERN Task Management Application
 
-TaskFlow is a full-stack task and project management application built as a Software Developer Internship assessment project. It provides account-based task management, project organization, a visual Kanban workflow, dashboard and analytics views, and deadline notifications.
+TaskFlow is a locally runnable, full-stack task and project management application built for a Software Developer Internship assessment. It provides account-based task and project management, a status-based Kanban board, dashboard metrics, analytics, and deadline notifications.
+
+> The repository root contains the application in `taskflow/`. All commands below assume a PowerShell terminal opened at that directory unless otherwise stated.
+
+## Problem Statement and Objectives
+
+Individual task and project work can be difficult to organize, prioritize, and track against deadlines. TaskFlow brings these activities into one interface so a user can manage work by status and priority, associate tasks with projects, and review progress and upcoming deadlines.
+
+The project objectives are to:
+
+- Provide authenticated, per-user task and project management.
+- Offer list and Kanban views to organize task status.
+- Summarize progress through dashboard and analytics views.
+- Demonstrate a React frontend, Express API, and MongoDB data layer.
+- Apply server-side validation and common web security controls.
 
 ## Key Features
 
-- User registration and login with protected application routes
-- Per-account project and task ownership
-- Task creation, editing, status changes, deletion, and filtering
-- Project creation, editing, status changes, and deletion
-- Kanban board grouped by `To do`, `In progress`, and `Completed`
-- Dashboard metrics, completion rate, overdue tasks, and seven-day productivity data
-- Analytics for task completion and priority distribution
-- Deadline and overdue notifications generated from task due dates
-- Search, status, and priority filtering
-- Responsive interface for desktop and smaller screens
+- User registration, login, logout, and protected application pages.
+- Create, view, update, filter, search, and delete tasks.
+- Organize tasks by `todo`, `in-progress`, and `completed` status and by priority.
+- Create and manage projects, and associate tasks with a project.
+- Kanban board with task status updates.
+- Dashboard totals, completion rate, overdue work, and recent productivity.
+- Analytics for task progress and priority distribution.
+- Notifications for tasks due soon or overdue; users can mark them as read.
+- Responsive interface for desktop and smaller screens.
 
 ## Technology Stack
 
 | Layer | Technologies |
 | --- | --- |
-| Frontend | React 18, Vite, React Router, Axios, Recharts, Lucide React |
-| Backend | Node.js, Express |
-| Database | MongoDB with Mongoose |
-| Authentication | JSON Web Tokens, bcrypt password hashing, HttpOnly cookies |
-| Security | Helmet, CORS allowlist, CSRF protection, login rate limiting |
+| Frontend | React 18, Vite 6, React Router, Axios, Recharts, Lucide React |
+| Backend | Node.js, Express 4 |
+| Database | MongoDB, Mongoose 8 |
+| Authentication | JSON Web Tokens, bcryptjs, HttpOnly cookies |
+| Security middleware | Helmet, CORS allowlist, CSRF checks, express-rate-limit |
+| Tests | Node.js built-in test runner (`node:test`) |
 
 ## Architecture
 
 ### Frontend
 
-The `client/` directory contains a React single-page application:
-
-- React Router manages authentication and application pages.
-- Axios sends credentialed API requests to the backend.
-- `AuthContext` maintains the current user session.
-- Protected routes prevent unauthenticated access to workspace pages.
-- The frontend uses a development server at `http://localhost:5173`.
+The `client/` directory contains the React single-page application. `client/src/main.jsx` configures React Router and maps `/login`, `/register`, `/dashboard`, `/tasks`, `/board`, `/projects`, `/analytics`, and `/notifications` to their pages. `AuthContext` initializes and maintains the current user session, while `Protected` and `Layout` wrap authenticated workspace pages. The shared Axios client sends credentialed requests and obtains a CSRF token for mutation requests. Vite serves the frontend on port `5173` by default.
 
 ### Backend
 
-The `server/` directory contains an Express REST API:
+The `server/` directory contains the Express API. `server/src/app.js` configures Helmet, CORS, JSON parsing, cookies, CSRF checks, and route mounting. Route modules connect HTTP methods to controllers; controllers apply user-scoped Mongoose queries and return JSON responses. `server/src/server.js` validates configuration, connects to MongoDB, and starts the HTTP server on port `5000` by default.
 
-- Controllers implement authentication, task, project, analytics, and notification operations.
-- Mongoose models store users, tasks, projects, and notifications.
-- Authentication middleware validates the JWT session and loads the current user.
-- Centralized middleware handles CSRF checks, errors, CORS, security headers, and rate limiting.
-- The API uses `http://localhost:5000` by default.
+### Database Models
+
+| Model | Main fields and relationships |
+| --- | --- |
+| `User` | Name, unique email, password hash, optional avatar; timestamps. Password is excluded from normal queries. |
+| `Task` | Title, description, status, priority, optional due date, tags, owning user, optional project reference; timestamps and a user/status/due-date index. |
+| `Project` | Name, description, status, optional deadline, owning user; timestamps. |
+| `Notification` | Owning user, title, message, type, read state, optional task reference; timestamps. |
+
+Tasks, projects, and notifications are scoped to their owning user in the API. Deleting a project retains its tasks and clears their project reference.
 
 ## Project Structure
 
@@ -53,108 +66,126 @@ The `server/` directory contains an Express REST API:
 taskflow/
 ├── client/
 │   ├── src/
-│   │   ├── components/       # Layout, protected route, and task form
-│   │   ├── context/          # Authentication state
-│   │   ├── pages/            # Dashboard, tasks, board, projects, analytics
-│   │   └── services/api.js   # Axios and CSRF configuration
+│   │   ├── components/       # Layout, protected route, task form
+│   │   ├── context/          # Authentication context
+│   │   ├── pages/            # Auth, dashboard, tasks, board, projects,
+│   │   │                     # analytics, notifications
+│   │   ├── services/         # Axios API client and CSRF handling
+│   │   ├── main.jsx          # Router and application entry point
+│   │   └── styles.css
 │   ├── .env.example
 │   ├── package.json
 │   └── vite.config.js
 ├── server/
 │   ├── src/
-│   │   ├── config/           # Database and environment validation
-│   │   ├── controllers/      # Request handling
-│   │   ├── middleware/       # Auth, CSRF, rate limits, and errors
-│   │   ├── models/           # Mongoose schemas
-│   │   ├── routes/           # Express route definitions
-│   │   └── utils/            # Validation and shared helpers
-│   ├── test/                 # Node test runner tests
+│   │   ├── config/           # Database connection and environment checks
+│   │   ├── controllers/      # Auth, task, project, analytics, notifications
+│   │   ├── middleware/       # Auth, CSRF, rate limits, error handling
+│   │   ├── models/           # User, Task, Project, Notification
+│   │   ├── routes/           # REST API route definitions
+│   │   ├── utils/            # Async wrapper, input validation, regex escaping
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── test/                 # Backend security and validation tests
 │   ├── .env.example
 │   └── package.json
 ├── docs/
-│   └── code0-usage.md
-├── package.json              # Combined install, dev, build, and start scripts
+│   ├── code0-usage.md
+│   └── screenshots/
+├── .gitignore
+├── package.json              # Combined install, development, build, start scripts
 └── README.md
 ```
 
-## Windows Installation
+## Requirements
 
-### Prerequisites
+- Windows 10/11 with PowerShell.
+- Node.js 18 or later and npm.
+- Git.
+- MongoDB Community Server running locally.
 
-- Node.js 20 or later
-- npm, included with Node.js
-- MongoDB Atlas or a local MongoDB installation
-- Git
+The documented verification was run with Node.js `v22.23.2` and npm `10.9.8`.
 
-### 1. Clone the Repository
+## Windows Setup
+
+### 1. Clone the repository
 
 ```powershell
-git clone <repository-url>
-cd TaskFlow_MERN_Assessment_Project\taskflow
+git clone https://github.com/Tejaskp29/fullstack.git
+Set-Location fullstack\taskflow
 ```
 
-### 2. Install Dependencies
+The application is nested in the repository's `taskflow` directory.
 
-Install root tooling and both applications:
+### 2. Install dependencies
+
+From `taskflow/`, install the root development tool and both application packages:
 
 ```powershell
 npm install
 npm run install:all
 ```
 
-Dependencies can also be installed separately:
+Alternatively, install the packages separately:
 
 ```powershell
 npm install --prefix server
 npm install --prefix client
 ```
 
-### 3. Configure Environment Variables
+### 3. Start local MongoDB
 
-Backend:
+The example connection string points to `127.0.0.1:27017` and uses the `taskflow` database. Start the MongoDB Windows service if one is installed, or run MongoDB manually in a separate terminal after creating a data directory:
+
+```powershell
+New-Item -ItemType Directory -Force C:\data\db
+mongod --dbpath C:\data\db
+```
+
+MongoDB creates the database when the application first writes data. The local example URI is `mongodb://127.0.0.1:27017/taskflow`; no hosted database is required for a local demonstration.
+
+### 4. Configure environment variables
+
+Create the backend environment file:
 
 ```powershell
 Copy-Item server\.env.example server\.env
 ```
 
-Edit `server\.env` and set private values for the environment:
+Set the values in `server\.env` for the local environment:
 
 ```dotenv
 PORT=5000
 NODE_ENV=development
-MONGO_URI=<your-mongodb-connection-string>
-JWT_SECRET=<generate-a-long-random-secret>
+MONGO_URI=mongodb://127.0.0.1:27017/taskflow
+JWT_SECRET=<replace-with-a-unique-random-secret-of-at-least-32-characters>
 CLIENT_URL=http://localhost:5173
 COOKIE_SECURE=false
 ```
 
-Frontend:
+`MONGO_URI` and a strong `JWT_SECRET` are required. The server validates the JWT secret during startup. To generate a random secret with Node.js, run this locally and copy the output into `JWT_SECRET`:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+The frontend can use the default local API URL. To set it explicitly, create `client\.env`:
 
 ```powershell
 Copy-Item client\.env.example client\.env
 ```
 
-The default frontend configuration is:
+`client\.env.example` contains:
 
 ```dotenv
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Never commit `.env` files or replace the examples with real credentials. The repository's `.gitignore` excludes local environment files. `JWT_SECRET` must contain at least 32 characters and pass the server's startup validation.
+Local `.env` files are ignored by Git. Keep real secrets and database connection strings out of source control; the committed `.env.example` files contain placeholders or local defaults only.
 
-For a strong local secret, PowerShell can generate a suitable value:
+## Run the Application
 
-```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
-```
-
-Copy the generated output into `JWT_SECRET`; do not share or commit it.
-
-## Running the Project
-
-### Run Both Applications
-
-From the `taskflow/` directory:
+From `taskflow/`, start both applications together:
 
 ```powershell
 npm run dev
@@ -162,193 +193,105 @@ npm run dev
 
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:5000`
+- Health check: `http://localhost:5000/api/health`
 
-### Run Separately
-
-Backend:
-
-```powershell
-cd server
-npm run dev
-```
-
-Frontend, in a second PowerShell terminal:
+To run them separately, use two PowerShell terminals:
 
 ```powershell
-cd C:\path\to\TaskFlow_MERN_Assessment_Project\taskflow\client
-npm run dev
+npm run dev --prefix server
 ```
-
-For a frontend production build:
 
 ```powershell
-npm run build --prefix client
+npm run dev --prefix client
 ```
 
-For a production API process:
+## API Endpoints
 
-```powershell
-npm start --prefix server
-```
-
-## API Documentation
-
-Authenticated routes require the `taskflow_token` HttpOnly session cookie or a valid Bearer token. Mutating cookie-authenticated requests also require the CSRF token returned by `GET /api/auth/csrf`.
+The API base path is `/api`. Protected routes accept the `taskflow_token` HttpOnly cookie or a Bearer token. Cookie-authenticated mutation requests require the CSRF token obtained from `GET /api/auth/csrf`; the frontend Axios client handles this exchange.
 
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | API health check |
-| `GET` | `/api/auth/csrf` | Public | Issues a CSRF token |
-| `POST` | `/api/auth/register` | Public, rate limited | Registers a user |
-| `POST` | `/api/auth/login` | Public, rate limited | Logs in and creates a session |
+| `GET` | `/api/health` | Public | API health status |
+| `GET` | `/api/auth/csrf` | Public | Issues/returns a CSRF token |
+| `POST` | `/api/auth/register` | Public; rate limited | Creates an account and session |
+| `POST` | `/api/auth/login` | Public; rate limited | Authenticates and creates a session |
 | `POST` | `/api/auth/logout` | Public | Clears session and CSRF cookies |
 | `GET` | `/api/auth/me` | Protected | Returns the current user |
-| `GET` | `/api/tasks` | Protected | Lists the user's tasks |
-| `GET` | `/api/tasks/:id` | Protected | Gets a user-owned task |
+| `GET` | `/api/tasks` | Protected | Lists tasks |
+| `GET` | `/api/tasks/:id` | Protected | Returns one owned task |
 | `POST` | `/api/tasks` | Protected | Creates a task |
-| `PUT` | `/api/tasks/:id` | Protected | Updates a task |
-| `DELETE` | `/api/tasks/:id` | Protected | Deletes a task |
-| `GET` | `/api/projects` | Protected | Lists the user's projects |
+| `PUT` | `/api/tasks/:id` | Protected | Updates an owned task |
+| `DELETE` | `/api/tasks/:id` | Protected | Deletes an owned task |
+| `GET` | `/api/projects` | Protected | Lists projects |
 | `POST` | `/api/projects` | Protected | Creates a project |
-| `PUT` | `/api/projects/:id` | Protected | Updates a project |
-| `DELETE` | `/api/projects/:id` | Protected | Deletes a project |
+| `PUT` | `/api/projects/:id` | Protected | Updates an owned project |
+| `DELETE` | `/api/projects/:id` | Protected | Deletes an owned project and unlinks its tasks |
 | `GET` | `/api/analytics/overview` | Protected | Returns task, project, and priority metrics |
-| `GET` | `/api/analytics/productivity` | Protected | Returns seven-day completed-task data |
-| `GET` | `/api/notifications` | Protected | Generates and lists recent notifications |
-| `PATCH` | `/api/notifications/:id/read` | Protected | Marks a notification as read |
+| `GET` | `/api/analytics/productivity` | Protected | Returns completed-task counts for seven days |
+| `GET` | `/api/notifications` | Protected | Creates due/overdue notices as needed and lists recent notices |
+| `PATCH` | `/api/notifications/:id/read` | Protected | Marks an owned notification as read |
 
-### Task Filters
-
-`GET /api/tasks` supports these optional query parameters:
-
-- `status=todo|in-progress|completed`
-- `priority=low|medium|high|urgent`
-- `project=<project-id>`
-- `search=<text>`
-
-### Example Request Bodies
-
-Registration:
-
-```json
-{
-  "name": "Example User",
-  "email": "user@example.com",
-  "password": "replace-with-a-user-password"
-}
-```
-
-Task:
-
-```json
-{
-  "title": "Prepare assessment submission",
-  "description": "Review the project and documentation",
-  "status": "todo",
-  "priority": "high",
-  "dueDate": "2026-12-31",
-  "tags": ["assessment"],
-  "project": null
-}
-```
+`GET /api/tasks` supports `status` (`todo`, `in-progress`, `completed`), `priority` (`low`, `medium`, `high`, `urgent`), `project` (project ID), and `search` (task title) query parameters.
 
 ## Authentication and Security
 
-- Passwords are hashed with bcrypt before storage.
-- Sessions use signed seven-day JWTs stored in HttpOnly cookies.
-- Protected API routes verify the JWT and confirm that the user account exists.
-- Registration and login operations are protected by configured IP and account-based rate limits.
-- Mongoose queries scope tasks, projects, and notifications to the authenticated user.
-- CSRF protection validates mutation requests against an HttpOnly CSRF cookie and request header.
-- CORS accepts only origins configured through `CLIENT_URL`.
-- Helmet adds common HTTP security headers.
-- JSON request payloads are limited to 1 MB.
-- Production responses suppress internal error details, and environment startup rejects weak JWT secrets.
+The following controls are present in the source:
 
-## Screenshots
+- Passwords are hashed with bcryptjs using 12 rounds; password hashes are excluded from normal user queries.
+- JWT sessions are signed with `JWT_SECRET`, expire after seven days, and are stored in HttpOnly cookies. The authentication middleware also supports Bearer tokens.
+- Startup rejects missing, placeholder, weak, or insufficiently diverse JWT secrets.
+- Registration validates name, email, and password. Password length is constrained to at least 8 characters and at most 72 UTF-8 bytes.
+- Login limits failed attempts by IP (10 per 15 minutes) and normalized account key (30 per 15 minutes); registration is limited to 5 requests per 15 minutes.
+- CSRF middleware checks request origins and compares cookie/header tokens in constant time for mutation requests.
+- CORS allows configured client origins; Helmet sets security headers, and JSON request bodies are limited to 1 MB.
+- Task search input is regex-escaped and capped before being used in a MongoDB regular-expression query.
+- Database queries for private resources include the authenticated user.
+- Production error responses replace internal server errors with a generic message.
 
-> Add final application screenshots to this section before submitting the repository.
+These are implementation details, not a claim that the application has undergone a formal penetration test.
 
-### Login
+## Application Screenshots
 
-![Login page placeholder](docs/screenshots/login.png)
+The six screenshot locations are listed below. No genuine screenshot files were present in the project workspace when this documentation was prepared. Copy your captured images into `docs/screenshots/` using these exact filenames; do not substitute generated or placeholder images.
 
-### Dashboard
+| Screen | Image |
+| --- | --- |
+| Login | ![TaskFlow login page](docs/screenshots/login.png) |
+| Dashboard | ![TaskFlow dashboard](docs/screenshots/dashboard.png) |
+| My Tasks | ![TaskFlow My Tasks page](docs/screenshots/tasks.png) |
+| Kanban Board | ![TaskFlow Kanban board](docs/screenshots/board.png) |
+| Analytics | ![TaskFlow analytics page](docs/screenshots/analytics.png) |
+| Notifications | ![TaskFlow notifications page](docs/screenshots/notifications.png) |
 
-![Dashboard placeholder](docs/screenshots/dashboard.png)
+See [`docs/screenshots/README.md`](docs/screenshots/README.md) for the filenames to add.
 
-### Task Board
+## Testing and Verification
 
-![Kanban board placeholder](docs/screenshots/board.png)
-
-### Analytics
-
-![Analytics placeholder](docs/screenshots/analytics.png)
-
-## Testing
-
-The server includes Node's built-in test runner tests for security validation, CSRF protection, input validation, escaping, error handling, and authentication rate limits.
-
-From the `taskflow/` directory:
+Run the backend tests and frontend production build from `taskflow/`:
 
 ```powershell
 npm test --prefix server
+npm run build --prefix client
 ```
 
-For a manual end-to-end check:
+Results from the local verification performed for this documentation update:
 
-1. Register a new account.
-2. Verify that the dashboard loads for the authenticated account.
-3. Create, edit, filter, and delete tasks.
-4. Change a task status in the task list or Kanban board.
-5. Create and update a project, then assign tasks to it.
-6. Delete a project and confirm that retained tasks no longer reference it.
-7. Confirm that overdue and upcoming deadline notifications appear.
-8. Mark notifications as read and log out.
+- Backend: **10 tests passed, 0 failed** using Node's built-in test runner.
+- Frontend: **production build succeeded** with Vite. Vite reported that the minified JavaScript chunk is larger than 500 kB; see Known Limitations.
+- Backend startup: **succeeded** with the configured environment and local MongoDB; `GET /api/health` returned `{"status":"ok","service":"TaskFlow API"}`.
 
 ## Known Limitations
 
-- Notifications are generated only when the notifications endpoint is requested; there is no background scheduler or email delivery.
-- The board supports status changes through a select control rather than drag-and-drop.
-- The application is account-oriented; it does not implement teams or collaboration between accounts.
-- The project does not include real-time updates or WebSocket communication.
-- Automated test coverage is limited to selected backend security and validation behavior; there is no browser end-to-end suite.
-- MongoDB availability and network access must be managed separately in local and hosted environments.
+- Notifications are generated when the notifications endpoint is requested; there is no background scheduler or email delivery.
+- The Kanban board provides status updates but does not implement drag-and-drop.
+- The application has no team collaboration, real-time updates, or browser end-to-end test suite.
+- Backend automated tests cover selected security and validation behaviors; they do not constitute exhaustive API or UI coverage.
+- The frontend production bundle exceeds Vite's 500 kB advisory threshold and could benefit from code splitting.
 
-## Deployment
+## Future Enhancements
 
-The following is a general deployment pattern using separate frontend and backend hosts.
-
-### Backend
-
-Create a Node.js web service with:
-
-- Root directory: `server`
-- Build command: `npm install`
-- Start command: `npm start`
-
-Configure these production environment variables in the hosting provider:
-
-- `NODE_ENV=production`
-- `MONGO_URI=<your-production-mongodb-connection-string>`
-- `JWT_SECRET=<a-new-long-random-secret>`
-- `CLIENT_URL=<exact-deployed-frontend-origin>`
-- `COOKIE_SECURE=true`
-
-Use an allowlisted MongoDB Atlas network configuration and a separate database or credentials for production.
-
-### Frontend
-
-Create a static/Vite deployment with:
-
-- Root directory: `client`
-- Build command: `npm run build`
-- Output directory: `dist`
-
-Set:
-
-```dotenv
-VITE_API_URL=<deployed-backend-origin>/api
-```
-
-If the frontend and backend use different domains, set `CLIENT_URL` to the exact frontend origin. In production the server applies `SameSite=None` and `Secure` cookie settings.
+- Add browser-based end-to-end tests for registration, task workflows, and notifications.
+- Introduce lazy-loaded routes or component-level code splitting to reduce initial bundle size.
+- Add scheduled notification delivery and optional email reminders.
+- Support shared projects, team roles, and real-time collaboration.
+- Expand automated API tests for task, project, and analytics workflows.
