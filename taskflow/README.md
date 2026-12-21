@@ -163,10 +163,10 @@ CLIENT_URL=http://localhost:5173
 COOKIE_SECURE=false
 ```
 
-`MONGO_URI` and a strong `JWT_SECRET` are required. The server validates the JWT secret during startup. To generate a random secret with Node.js, run this locally and copy the output into `JWT_SECRET`:
+`MONGO_URI` and a strong `JWT_SECRET` are required. The server validates the JWT secret during startup: it must be at least 32 characters, contain at least 16 distinct characters, and include letters, digits, and a non-alphanumeric character. The following Node.js command generates a cryptographically random Base64URL secret and retries until it meets those rules. Run it locally and copy the output into `JWT_SECRET`; do not share or commit the generated value.
 
 ```powershell
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+node -e "const c=require('node:crypto');let s;do{s=c.randomBytes(48).toString('base64url')}while(s.length<32||new Set(s).size<16||!/[a-z]/i.test(s)||!/[0-9]/.test(s)||!/[^a-z0-9]/i.test(s));console.log(s)"
 ```
 
 The frontend can use the default local API URL. To set it explicitly, create `client\.env`:
@@ -252,7 +252,7 @@ These are implementation details, not a claim that the application has undergone
 
 ## Application Screenshots
 
-The six screenshot locations are listed below. No genuine screenshot files were present in the project workspace when this documentation was prepared. Copy your captured images into `docs/screenshots/` using these exact filenames; do not substitute generated or placeholder images.
+The six application screenshots are included below.
 
 | Screen | Image |
 | --- | --- |
@@ -263,7 +263,7 @@ The six screenshot locations are listed below. No genuine screenshot files were 
 | Analytics | ![TaskFlow analytics page](docs/screenshots/analytics.png) |
 | Notifications | ![TaskFlow notifications page](docs/screenshots/notifications.png) |
 
-See [`docs/screenshots/README.md`](docs/screenshots/README.md) for the filenames to add.
+See [`docs/screenshots/README.md`](docs/screenshots/README.md) for the included screenshot filenames.
 
 ## Testing and Verification
 
